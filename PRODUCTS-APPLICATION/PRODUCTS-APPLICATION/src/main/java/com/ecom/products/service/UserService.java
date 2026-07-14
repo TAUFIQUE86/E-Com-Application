@@ -3,9 +3,12 @@ package com.ecom.products.service;
 import com.ecom.products.dto.UsersDto;
 import com.ecom.products.entity.Users;
 import com.ecom.products.repository.UsersRepository;
+import io.micrometer.observation.ObservationFilter;
 import lombok.RequiredArgsConstructor;
+import org.apache.catalina.User;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 
 
 @Service
@@ -31,5 +34,25 @@ public class UserService implements UserServiceInterface {
         responseDto.setLastName(savedUser.getLastName());
 
         return responseDto;
+    }
+
+    @Override
+    public List<User> fetchAllUser() {
+        return List.of();
+    }
+
+    @Override
+    public ObservationFilter fetchUser() {
+        return null;
+    }
+
+    @Override
+    public boolean updateUser(Long id, User updateUser) {
+        return false;
+    }
+
+    @Override
+    public void deleteById(Long id) {
+
     }
 }
