@@ -9,6 +9,7 @@ import org.apache.catalina.User;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 
 @Service
@@ -36,23 +37,29 @@ public class UserService implements UserServiceInterface {
         return responseDto;
     }
 
-    @Override
-    public List<User> fetchAllUser() {
-        return List.of();
+
+    public List<Users> fetchAllUser() {
+        return usersRepository.findAll();
     }
 
-    @Override
-    public ObservationFilter fetchUser() {
-        return null;
+
+    public Optional<Users> fetchUser(Long id) {
+        return usersRepository.findById(id);
     }
 
-    @Override
-    public boolean updateUser(Long id, User updateUser) {
-        return false;
+
+    public boolean updateUser(Long id, Users updateUser) {
+        return  usersRepository.findById(id)
+                .map(existingUser ->{
+                    existingUser.setFirstName(updateUser.getFirstName());
+                    usersRepository.save(existingUser);
+   return true;
+                }).orElse(false);
     }
 
-    @Override
+
     public void deleteById(Long id) {
+        usersRepository.deleteById(id);
 
     }
 }
