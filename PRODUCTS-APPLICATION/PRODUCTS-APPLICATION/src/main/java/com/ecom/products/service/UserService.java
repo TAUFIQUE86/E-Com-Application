@@ -1,11 +1,14 @@
 package com.ecom.products.service;
 
+import com.ecom.products.dto.AddressDto;
+import com.ecom.products.dto.UserRequest;
+import com.ecom.products.dto.UserResponse;
 import com.ecom.products.dto.UsersDto;
+import com.ecom.products.entity.Address;
 import com.ecom.products.entity.Users;
 import com.ecom.products.repository.UsersRepository;
-import io.micrometer.observation.ObservationFilter;
 import lombok.RequiredArgsConstructor;
-import org.apache.catalina.User;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -14,52 +17,100 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserService implements UserServiceInterface {
 
     private final UsersRepository usersRepository;
 
-
-    public UsersDto createUser(UsersDto usersDto) {
-        // 1. Convert DTO -> Entity
-        Users user = new Users();
-        user.setFirstName(usersDto.getFirstName());
-        user.setLastName(usersDto.getLastName());
-
-        // 2. Save Entity via Repository
+    public UserResponse createUser(UserRequest request) {
+        Users user = mapToEntity(request);
         Users savedUser = usersRepository.save(user);
+        return mapToResponse(savedUser);
+    }
 
-        // 3. Convert Entity -> DTO and return
-        UsersDto responseDto = new UsersDto();
-        responseDto.setId(savedUser.getId());
-        responseDto.setFirstName(savedUser.getFirstName());
-        responseDto.setLastName(savedUser.getLastName());
+    public Optional<UserResponse> fetchUser(Long id) {
+        return usersRepository.findById(id).map(this::mapToResponse);
+    }
 
-        return responseDto;
+    public List<UserResponse> fetchAllUser() {
+        return usersRepository.findAll().stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    public Optional<UserResponse> updateUser(Long id, UserRequest request) {
+        return usersRepository.findById(id).map(existingUser -> {
+            existingUser.setFirstName(request.getFirstName());
+            existingUser.setLastName(request.getLastName());
+            existingUser.setEmail(request.getEmail());
+            existingUser.setPhone(request.getPhone());
+
+            if (request.getAddressDto() != null) {
+                AddressDto addressDto = request.getAddressDto();
+                Address address = new Address();
+                address.setStreet(addressDto.getStreet());
+                address.setCity(addressDto.getCity());
+                address.setState(addressDto.getState());
+                address.setCountry(addressDto.getCountry());
+                address.setZipcode(addressDto.getZipcode());
+                existingUser.setAddress(address);
+            }
+
+            Users updated = usersRepository.save(existingUser);
+            return mapToResponse(updated);
+        });
     }
 
 
-    public List<Users> fetchAllUser() {
-        return usersRepository.findAll();
-    }
-
-
-    public Optional<Users> fetchUser(Long id) {
-        return usersRepository.findById(id);
-    }
-
-
-    public boolean updateUser(Long id, Users updateUser) {
-        return  usersRepository.findById(id)
-                .map(existingUser ->{
-                    existingUser.setFirstName(updateUser.getFirstName());
-                    usersRepository.save(existingUser);
-   return true;
-                }).orElse(false);
-    }
 
 
     public void deleteById(Long id) {
         usersRepository.deleteById(id);
 
     }
+
+
+    private UserResponse mapToResponse(Users user) {
+        UserResponse dto = new UserResponse();
+        dto.setId(user.getId().toString());
+        dto.setFirstName(user.getFirstName());
+        dto.setLastName(user.getLastName());
+        dto.setEmail(user.getEmail());
+        dto.setPhone(user.getPhone());
+        dto.setRole(user.getRole());
+
+        if (user.getAddress() != null) {
+            AddressDto addressDto = new AddressDto();
+            addressDto.setId(user.getAddress().getId());
+            addressDto.setStreet(user.getAddress().getStreet());
+            addressDto.setCity(user.getAddress().getCity());
+            addressDto.setState(user.getAddress().getState());
+            addressDto.setCountry(user.getAddress().getCountry());
+            addressDto.setZipcode(user.getAddress().getZipcode());
+            dto.setAddressDto(addressDto);
+        }
+        return dto;
+    }
+
+    private Users mapToEntity(UserRequest request) {
+        Users user = new Users();
+        user.setFirstName(request.getFirstName());
+        user.setLastName(request.getLastName());
+        user.setEmail(request.getEmail());
+        user.setPhone(request.getPhone());
+
+        if (request.getAddressDto() != null) {
+            AddressDto addressDto = request.getAddressDto();
+            Address address = new Address();
+            address.setStreet(addressDto.getStreet());
+            address.setCity(addressDto.getCity());
+            address.setState(addressDto.getState());
+            address.setCountry(addressDto.getCountry());
+            address.setZipcode(addressDto.getZipcode());
+            user.setAddress(address);
+        }
+        return user;
+    }
+
+
 }

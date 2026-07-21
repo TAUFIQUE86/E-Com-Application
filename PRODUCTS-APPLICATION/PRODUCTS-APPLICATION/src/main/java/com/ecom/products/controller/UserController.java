@@ -1,19 +1,18 @@
 package com.ecom.products.controller;
 
-import com.ecom.products.dto.UsersDto;
-import com.ecom.products.entity.Users;
+import com.ecom.products.dto.UserRequest;
+import com.ecom.products.dto.UserResponse;
 import com.ecom.products.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("api/v1/product")
+@RequestMapping("api/v1/user")
 @RequiredArgsConstructor
 @Slf4j
 public class UserController {
@@ -21,53 +20,37 @@ public class UserController {
     private final UserService userService;
 
 
-    // http://localhost:8081/api/v1/product/create
+    // http://localhost:8081/api/v1/user/create
     @PostMapping("/create")
-    public ResponseEntity<UsersDto> createUser(@RequestBody UsersDto usersDto) {
-        UsersDto createdUser = userService.createUser(usersDto);
-        log.warn("User created successfully");
-
-        return ResponseEntity.ok(createdUser);
+    public ResponseEntity<UserResponse> createUser(@RequestBody UserRequest request) {
+        return ResponseEntity.ok(userService.createUser(request));
     }
 
-    // http://localhost:8081/api/v1/product/all
     @GetMapping("/all")
-    public ResponseEntity<List<Users>> getAllUser() {
-
-        return new ResponseEntity<>(userService.fetchAllUser(), HttpStatus.OK);
+    public ResponseEntity<List<UserResponse>> getAllUser() {
+        return ResponseEntity.ok(userService.fetchAllUser());
     }
 
-    // http://localhost:8081/api/v1/product/1
     @GetMapping("/user/{id}")
-    public ResponseEntity<Users> getUser(@PathVariable Long id) {
+    public ResponseEntity<UserResponse> getUser(@PathVariable Long id) {
         return userService.fetchUser(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
-//        return  null;
-
     }
 
-    // http://localhost:8081/api/v1/product/update/1
     @PutMapping("/update/{id}")
-    public ResponseEntity<Users>  updateUser(@PathVariable Long id,
-                                            @RequestBody Users updateUser){
-
-        boolean updated = userService.updateUser(id, (Users) updateUser);
-        if(updated){
-//            return ResponseEntity.ok("User added successfully");
-            return  ResponseEntity.accepted().build();
-
-        }
-        return  ResponseEntity.notFound().build();
+    public ResponseEntity<UserResponse> updateUser(@PathVariable Long id,
+                                                   @RequestBody UserRequest request) {
+        return userService.updateUser(id, request)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    // http://localhost:8081/api/v1/product/delete/2
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<Users> deleteUser(@PathVariable Long id){
+    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
         userService.deleteById(id);
-
-        return  ResponseEntity.ok().build();
-
+        return ResponseEntity.noContent().build();
     }
+
 
 }
